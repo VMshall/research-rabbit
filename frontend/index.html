@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Rabbit — AI Deep Research</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="border-b border-gray-800 bg-gray-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-4xl mx-auto px-6 py-4 flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center text-lg">🐇</div>
+      <div>
+        <h1 class="font-bold text-white text-lg leading-none">Research Rabbit</h1>
+        <p class="text-xs text-gray-400">AI Deep Research Assistant</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-6 py-10">
+
+    <div class="mb-10 text-center">
+      <h2 class="text-3xl font-bold text-white mb-3">Go Deep on Any Question</h2>
+      <p class="text-gray-400 max-w-xl mx-auto">Enter a research question and get a structured brief with key findings, competing perspectives, evidence quality ratings, knowledge gaps, and next steps.</p>
+    </div>
+
+    <!-- Search Input -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-8">
+      <label class="block text-sm font-medium text-gray-300 mb-2">Research Question</label>
+      <textarea id="questionInput" rows="3"
+        placeholder="What are the long-term cognitive effects of sleep deprivation?&#10;How does carbon pricing affect industrial emissions?&#10;What causes antibiotic resistance to spread?"
+        class="w-full bg-gray-950 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none text-sm"></textarea>
+
+      <div class="flex flex-wrap items-center gap-3 mt-4">
+        <div class="flex items-center gap-2">
+          <label class="text-sm text-gray-400">Depth:</label>
+          <div class="flex gap-1 bg-gray-950 border border-gray-700 rounded-xl p-1">
+            <button onclick="setDepth('quick')" id="depthQuick"
+              class="px-3 py-1 rounded-lg text-xs font-medium transition-colors text-gray-400 hover:text-white">Quick</button>
+            <button onclick="setDepth('standard')" id="depthStandard"
+              class="px-3 py-1 rounded-lg text-xs font-medium transition-colors bg-teal-700 text-white">Standard</button>
+            <button onclick="setDepth('deep')" id="depthDeep"
+              class="px-3 py-1 rounded-lg text-xs font-medium transition-colors text-gray-400 hover:text-white">Deep</button>
+          </div>
+        </div>
+
+        <button id="researchBtn" onclick="doResearch()"
+          class="ml-auto px-6 py-2.5 bg-teal-600 hover:bg-teal-500 text-white font-semibold rounded-xl transition-all duration-150 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          Research
+        </button>
+      </div>
+
+      <!-- Example questions -->
+      <div class="mt-4 flex flex-wrap gap-2">
+        <span class="text-xs text-gray-500 self-center">Examples:</span>
+        <button onclick="setQ('What is the current state of nuclear fusion energy?')" class="text-xs px-3 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-gray-400 transition-colors">Nuclear fusion</button>
+        <button onclick="setQ('How does intermittent fasting affect longevity?')" class="text-xs px-3 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-gray-400 transition-colors">Intermittent fasting</button>
+        <button onclick="setQ('What are the economic effects of universal basic income?')" class="text-xs px-3 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-gray-400 transition-colors">UBI economics</button>
+        <button onclick="setQ('How does transformer architecture enable large language models?')" class="text-xs px-3 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-gray-400 transition-colors">LLM transformers</button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loadingState" class="hidden text-center py-16">
+      <div class="inline-flex items-center gap-3 text-teal-400">
+        <svg class="animate-spin w-6 h-6" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+        <span class="text-lg font-medium">Researching...</span>
+      </div>
+      <p class="text-gray-500 text-sm mt-2">Claude is synthesizing knowledge across domains</p>
+    </div>
+
+    <!-- Error -->
+    <div id="errorState" class="hidden bg-red-950/50 border border-red-800 rounded-2xl p-6 mb-8">
+      <p class="text-red-400 font-medium mb-1">Research Failed</p>
+      <p id="errorMsg" class="text-red-300 text-sm"></p>
+    </div>
+
+    <!-- Research Brief (Document Style) -->
+    <div id="results" class="hidden space-y-6">
+
+      <!-- Title + Meta -->
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <span class="text-xs text-teal-400 font-medium uppercase tracking-wide">Research Brief</span>
+          <span id="confidenceBadge" class="text-xs px-2 py-0.5 rounded-full border font-medium"></span>
+        </div>
+        <h2 id="questionTitle" class="text-xl font-bold text-white mb-3"></h2>
+        <p id="briefSummary" class="text-gray-300 text-sm leading-relaxed mb-4"></p>
+        <div class="flex flex-wrap gap-2" id="keyConceptsBar"></div>
+        <p id="temporalNote" class="text-xs text-gray-500 mt-3 italic"></p>
+      </div>
+
+      <!-- Key Findings -->
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+        <h3 class="font-semibold text-white mb-4 flex items-center gap-2">
+          <span class="w-6 h-6 rounded bg-teal-800 text-teal-300 flex items-center justify-center text-xs font-bold">F</span>
+          Key Findings
+        </h3>
+        <div id="findingsList" class="space-y-4"></div>
+      </div>
+
+      <!-- Competing Perspectives -->
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+        <h3 class="font-semibold text-white mb-4 flex items-center gap-2">
+          <span class="w-6 h-6 rounded bg-purple-800 text-purple-300 flex items-center justify-center text-xs font-bold">P</span>
+          Competing Perspectives
+        </h3>
+        <div id="perspectivesList" class="space-y-4"></div>
+      </div>
+
+      <!-- 2-col: Knowledge Gaps + Next Steps -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- Knowledge Gaps -->
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+          <h3 class="font-semibold text-white mb-4 flex items-center gap-2">
+            <span class="w-6 h-6 rounded bg-yellow-800 text-yellow-300 flex items-center justify-center text-xs font-bold">?</span>
+            Knowledge Gaps
+          </h3>
+          <div id="gapsList" class="space-y-3"></div>
+        </div>
+
+        <!-- Next Steps -->
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+          <h3 class="font-semibold text-white mb-4 flex items-center gap-2">
+            <span class="w-6 h-6 rounded bg-green-800 text-green-300 flex items-center justify-center text-xs font-bold">→</span>
+            Recommended Next Steps
+          </h3>
+          <div id="nextStepsList" class="space-y-3"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    let currentDepth = 'standard';
+
+    function setDepth(d) {
+      currentDepth = d;
+      ['quick','standard','deep'].forEach(dep => {
+        const btn = document.getElementById('depth' + dep.charAt(0).toUpperCase() + dep.slice(1));
+        btn.className = dep === d
+          ? 'px-3 py-1 rounded-lg text-xs font-medium transition-colors bg-teal-700 text-white'
+          : 'px-3 py-1 rounded-lg text-xs font-medium transition-colors text-gray-400 hover:text-white';
+      });
+    }
+
+    function setQ(q) { document.getElementById('questionInput').value = q; }
+    function showElement(id) { document.getElementById(id).classList.remove('hidden'); }
+    function hideElement(id) { document.getElementById(id).classList.add('hidden'); }
+    function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+    const EQ_STYLES = {
+      strong:    { dot: 'bg-green-400', label: 'Strong Evidence', cls: 'text-green-400 bg-green-900/30 border-green-800' },
+      moderate:  { dot: 'bg-yellow-400', label: 'Moderate Evidence', cls: 'text-yellow-400 bg-yellow-900/30 border-yellow-800' },
+      weak:      { dot: 'bg-orange-400', label: 'Weak Evidence', cls: 'text-orange-400 bg-orange-900/30 border-orange-800' },
+      contested: { dot: 'bg-red-400', label: 'Contested', cls: 'text-red-400 bg-red-900/30 border-red-800' },
+    };
+
+    const DIFFICULTY_STYLES = {
+      tractable:    'bg-green-900/30 text-green-400 border-green-800',
+      challenging:  'bg-yellow-900/30 text-yellow-400 border-yellow-800',
+      fundamental:  'bg-red-900/30 text-red-400 border-red-800',
+    };
+
+    const CONF_STYLES = {
+      high:   'bg-green-900/40 text-green-300 border-green-700',
+      medium: 'bg-yellow-900/40 text-yellow-300 border-yellow-700',
+      low:    'bg-red-900/40 text-red-300 border-red-700',
+    };
+
+    async function doResearch() {
+      const question = document.getElementById('questionInput').value.trim();
+      if (!question) { alert('Please enter a research question.'); return; }
+
+      const btn = document.getElementById('researchBtn');
+      btn.disabled = true;
+      hideElement('results');
+      hideElement('errorState');
+      showElement('loadingState');
+
+      try {
+        const res = await fetch('/api/research', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, depth: currentDepth })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Research failed');
+
+        hideElement('loadingState');
+
+        // Header
+        document.getElementById('questionTitle').textContent = data.question;
+        document.getElementById('briefSummary').textContent = data.brief_summary;
+        document.getElementById('temporalNote').textContent = data.temporal_note;
+
+        const confBadge = document.getElementById('confidenceBadge');
+        const confStyle = CONF_STYLES[data.confidence_level] || CONF_STYLES.medium;
+        confBadge.className = `text-xs px-2 py-0.5 rounded-full border font-medium ${confStyle}`;
+        confBadge.textContent = `${data.confidence_level.charAt(0).toUpperCase() + data.confidence_level.slice(1)} Confidence`;
+
+        // Key concepts
+        const conceptsBar = document.getElementById('keyConceptsBar');
+        conceptsBar.innerHTML = '';
+        data.key_concepts.forEach(c => {
+          const span = document.createElement('span');
+          span.className = 'text-xs bg-gray-800 text-gray-400 border border-gray-700 px-2 py-0.5 rounded-lg';
+          span.textContent = c;
+          conceptsBar.appendChild(span);
+        });
+
+        // Key Findings
+        const findingsList = document.getElementById('findingsList');
+        findingsList.innerHTML = '';
+        data.key_findings.forEach((f, i) => {
+          const eq = EQ_STYLES[f.evidence_quality] || EQ_STYLES.moderate;
+          const div = document.createElement('div');
+          div.className = 'flex gap-3';
+          div.innerHTML = `
+            <div class="w-6 h-6 rounded-full bg-teal-900 border border-teal-700 flex items-center justify-center text-xs font-bold text-teal-300 shrink-0 mt-0.5">${i + 1}</div>
+            <div class="flex-1">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <p class="font-medium text-white text-sm">${escapeHtml(f.finding)}</p>
+                <span class="text-xs px-2 py-0.5 rounded-full border ${eq.cls}">${eq.label}</span>
+              </div>
+              <p class="text-xs text-gray-400 leading-relaxed">${escapeHtml(f.explanation)}</p>
+            </div>`;
+          findingsList.appendChild(div);
+        });
+
+        // Perspectives
+        const perspList = document.getElementById('perspectivesList');
+        perspList.innerHTML = '';
+        const perspColors = ['border-purple-700 bg-purple-950/20','border-blue-700 bg-blue-950/20','border-pink-700 bg-pink-950/20','border-indigo-700 bg-indigo-950/20'];
+        data.competing_perspectives.forEach((p, i) => {
+          const colorClass = perspColors[i % perspColors.length];
+          const div = document.createElement('div');
+          div.className = `border rounded-xl p-4 ${colorClass}`;
+          div.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <h4 class="font-semibold text-white text-sm">${escapeHtml(p.perspective)}</h4>
+              <span class="text-xs text-gray-400 italic">${escapeHtml(p.proponents)}</span>
+            </div>
+            <p class="text-sm text-gray-300 leading-relaxed mb-2">${escapeHtml(p.core_argument)}</p>
+            <p class="text-xs text-gray-500"><span class="text-gray-400 font-medium">Key evidence:</span> ${escapeHtml(p.key_evidence)}</p>`;
+          perspList.appendChild(div);
+        });
+
+        // Knowledge Gaps
+        const gapsList = document.getElementById('gapsList');
+        gapsList.innerHTML = '';
+        data.knowledge_gaps.forEach(g => {
+          const diffStyle = DIFFICULTY_STYLES[g.difficulty] || DIFFICULTY_STYLES.challenging;
+          const div = document.createElement('div');
+          div.className = 'bg-gray-950 border border-gray-800 rounded-xl p-3';
+          div.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+              <p class="text-sm font-medium text-white">${escapeHtml(g.gap)}</p>
+              <span class="text-xs px-2 py-0.5 rounded-full border ${diffStyle} capitalize ml-2 shrink-0">${g.difficulty}</span>
+            </div>
+            <p class="text-xs text-gray-400">${escapeHtml(g.significance)}</p>`;
+          gapsList.appendChild(div);
+        });
+
+        // Next Steps
+        const nextList = document.getElementById('nextStepsList');
+        nextList.innerHTML = '';
+        data.recommended_next_steps.forEach((s, i) => {
+          const div = document.createElement('div');
+          div.className = 'flex gap-3';
+          div.innerHTML = `
+            <div class="w-5 h-5 rounded-full bg-green-900 border border-green-700 flex items-center justify-center text-xs font-bold text-green-300 shrink-0 mt-0.5">${i + 1}</div>
+            <div>
+              <p class="text-sm font-medium text-white mb-0.5">${escapeHtml(s.step)}</p>
+              <p class="text-xs text-gray-400 mb-1">${escapeHtml(s.rationale)}</p>
+              <span class="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded-lg">${escapeHtml(s.resource_type)}</span>
+            </div>`;
+          nextList.appendChild(div);
+        });
+
+        showElement('results');
+      } catch (err) {
+        hideElement('loadingState');
+        document.getElementById('errorMsg').textContent = err.message;
+        showElement('errorState');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Allow Enter key in single-line mode (Ctrl+Enter to submit)
+    document.getElementById('questionInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) doResearch();
+    });
+  </script>
+</body>
+</html>
